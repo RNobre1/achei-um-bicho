@@ -168,7 +168,7 @@ export function EncerrarCaso() {
             <Botao
               rotulo={enviando ? 'Encerrando...' : 'Confirmar encerramento'}
               aoTocar={encerrar}
-              variante="primario"
+              variante="escuro"
             />
           </View>
         )}

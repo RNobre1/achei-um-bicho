@@ -181,7 +181,7 @@ export function EditarCaso() {
             <Botao
               rotulo={salvando ? 'Salvando...' : 'Salvar alterações'}
               aoTocar={salvar}
-              variante="primario"
+              variante="escuro"
             />
           </View>
         )}
