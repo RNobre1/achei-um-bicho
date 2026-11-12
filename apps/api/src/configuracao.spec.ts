@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lerConfiguracao } from './configuracao'
+import { lerConfiguracao, SEGREDO_PADRAO_DESENVOLVIMENTO } from './configuracao'
 
 describe('configuração lida do ambiente', () => {
   it('tem padrões que funcionam em desenvolvimento sem nenhum .env', () => {
@@ -8,21 +8,26 @@ describe('configuração lida do ambiente', () => {
       origensCors: ['http://localhost:8081'],
       raioPadraoM: 1600,
       raioMaximoPareamentoM: 5000,
-      codigoSegredo: expect.any(String),
-      limiteLeituraPorMinuto: 120,
-      limiteEscritaPorMinuto: 20,
+      codigoSegredo: 'segredo-local-desenvolvimento',
+      limiteLeituraPorMinuto: 600,
+      limiteEscritaPorMinuto: 60,
+      limiteFotosPorMinuto: 1200,
+      saltosDeProxy: 1,
     })
+    expect(SEGREDO_PADRAO_DESENVOLVIMENTO).toBe('segredo-local-desenvolvimento')
   })
 
-  it('lê porta, origens e raio do ambiente', () => {
+  it('lê porta, origens, limites e saltos de proxy do ambiente', () => {
     const config = lerConfiguracao({
       PORT: '4000',
       CORS_ORIGINS: 'http://localhost:8081, https://achei.exemplo',
       RAIO_PADRAO_METROS: '2000',
       RAIO_MAXIMO_PAREAMENTO_METROS: '3000',
       CODIGO_SEGREDO: 'meu-segredo-customizado',
-      LIMITE_LEITURA_POR_MINUTO: '200',
-      LIMITE_ESCRITA_POR_MINUTO: '40',
+      LIMITE_LEITURA_POR_MINUTO: '800',
+      LIMITE_ESCRITA_POR_MINUTO: '80',
+      LIMITE_FOTOS_POR_MINUTO: '1500',
+      SALTOS_DE_PROXY: '2',
     })
     expect(config).toEqual({
       porta: 4000,
@@ -30,8 +35,10 @@ describe('configuração lida do ambiente', () => {
       raioPadraoM: 2000,
       raioMaximoPareamentoM: 3000,
       codigoSegredo: 'meu-segredo-customizado',
-      limiteLeituraPorMinuto: 200,
-      limiteEscritaPorMinuto: 40,
+      limiteLeituraPorMinuto: 800,
+      limiteEscritaPorMinuto: 80,
+      limiteFotosPorMinuto: 1500,
+      saltosDeProxy: 2,
     })
   })
 
@@ -54,5 +61,10 @@ describe('configuração lida do ambiente', () => {
 
   it('recusa teto de pareamento fora dos limites do mural', () => {
     expect(() => lerConfiguracao({ RAIO_MAXIMO_PAREAMENTO_METROS: '20000' })).toThrow(/RAIO_MAXIMO_PAREAMENTO_METROS/)
+  })
+
+  it('recusa saltos de proxy que não é número inteiro positivo ou zero', () => {
+    expect(() => lerConfiguracao({ SALTOS_DE_PROXY: 'abc' })).toThrow(/SALTOS_DE_PROXY/)
+    expect(() => lerConfiguracao({ SALTOS_DE_PROXY: '-1' })).toThrow(/SALTOS_DE_PROXY/)
   })
 })
