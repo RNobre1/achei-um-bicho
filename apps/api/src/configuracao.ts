@@ -6,9 +6,13 @@ export interface Configuracao {
   raioPadraoM: number
   /** Teto de distância para um caso virar candidato de outro (RN7). */
   raioMaximoPareamentoM: number
+  /** Segredo para geração de HMAC dos códigos de edição. */
+  codigoSegredo: string
 }
 
 type Ambiente = Record<string, string | undefined>
+
+const SEGREDO_PADRAO_DESENVOLVIMENTO = 'segredo-padrao-desenvolvimento'
 
 function inteiro(ambiente: Ambiente, nome: string, padrao: number): number {
   const bruto = ambiente[nome]
@@ -34,6 +38,12 @@ export function lerConfiguracao(ambiente: Ambiente = process.env): Configuracao 
       `RAIO_MAXIMO_PAREAMENTO_METROS precisa ficar entre ${RAIO.minimoM} e ${RAIO.maximoM}; veio ${raioMaximoPareamentoM}`,
     )
   }
+
+  const codigoSegredo = ambiente.CODIGO_SEGREDO?.trim()
+  if (ambiente.NODE_ENV === 'production' && !codigoSegredo) {
+    throw new Error('CODIGO_SEGREDO é obrigatório em produção')
+  }
+
   return {
     porta: inteiro(ambiente, 'PORT', 3333),
     origensCors: (ambiente.CORS_ORIGINS ?? 'http://localhost:8081')
@@ -42,5 +52,6 @@ export function lerConfiguracao(ambiente: Ambiente = process.env): Configuracao 
       .filter(Boolean),
     raioPadraoM,
     raioMaximoPareamentoM,
+    codigoSegredo: codigoSegredo || SEGREDO_PADRAO_DESENVOLVIMENTO,
   }
 }
