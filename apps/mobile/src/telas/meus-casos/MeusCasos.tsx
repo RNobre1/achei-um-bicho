@@ -1,7 +1,7 @@
 import { ESTADO_CASO, type CasoAberto } from '@achei/contratos'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Botao } from '../../componentes/Botao'
 import { Etiqueta } from '../../componentes/Etiqueta'
@@ -95,6 +95,7 @@ export function MeusCasos() {
           </View>
         ))
       )}
+      <Pressable onPress={() => router.push('/fila')} style={{ alignItems: 'center', marginTop: 22 }}><Text style={{ fontFamily: fontes.dado, fontSize: 11, color: cores.apagado }}>Fila de envio sem conexão</Text></Pressable>
     </ScrollView>
   )
 }
