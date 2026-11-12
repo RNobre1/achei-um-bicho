@@ -1,17 +1,9 @@
 import { createHmac, randomInt, timingSafeEqual } from 'node:crypto'
+import { lerConfiguracao } from '../configuracao'
 
 // sem 0/O e 1/I/L, que se confundem quando a pessoa anota à mão ou dita o código
 const ALFABETO = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
 const TAMANHO_BLOCO = 4
-const SEGREDO_PADRAO_DESENVOLVIMENTO = 'segredo-padrao-desenvolvimento'
-
-function obterSegredo(): string {
-  const segredo = process.env.CODIGO_SEGREDO?.trim()
-  if (process.env.NODE_ENV === 'production' && !segredo) {
-    throw new Error('CODIGO_SEGREDO é obrigatório em produção')
-  }
-  return segredo || SEGREDO_PADRAO_DESENVOLVIMENTO
-}
 
 function bloco(): string {
   let saida = ''
@@ -30,7 +22,7 @@ export function gerarCodigoEdicao(): string {
 /** O banco guarda só isto. O código em claro sai uma vez, na resposta da publicação. */
 export function hashCodigoEdicao(codigo: string): string {
   const normalizado = codigo.trim().toUpperCase().replace(/[-\s]/g, '')
-  const segredo = obterSegredo()
+  const segredo = lerConfiguracao().codigoSegredo
   return createHmac('sha256', segredo).update(normalizado).digest('hex')
 }
 
