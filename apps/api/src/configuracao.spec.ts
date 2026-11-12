@@ -9,6 +9,8 @@ describe('configuração lida do ambiente', () => {
       raioPadraoM: 1600,
       raioMaximoPareamentoM: 5000,
       codigoSegredo: expect.any(String),
+      limiteLeituraPorMinuto: 120,
+      limiteEscritaPorMinuto: 20,
     })
   })
 
@@ -19,6 +21,8 @@ describe('configuração lida do ambiente', () => {
       RAIO_PADRAO_METROS: '2000',
       RAIO_MAXIMO_PAREAMENTO_METROS: '3000',
       CODIGO_SEGREDO: 'meu-segredo-customizado',
+      LIMITE_LEITURA_POR_MINUTO: '200',
+      LIMITE_ESCRITA_POR_MINUTO: '40',
     })
     expect(config).toEqual({
       porta: 4000,
@@ -26,6 +30,8 @@ describe('configuração lida do ambiente', () => {
       raioPadraoM: 2000,
       raioMaximoPareamentoM: 3000,
       codigoSegredo: 'meu-segredo-customizado',
+      limiteLeituraPorMinuto: 200,
+      limiteEscritaPorMinuto: 40,
     })
   })
 
