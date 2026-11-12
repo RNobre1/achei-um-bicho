@@ -84,7 +84,8 @@ describe('RNF2 · tamanho máximo da publicação', () => {
 
     const jsonBytes = Buffer.byteLength(JSON.stringify(maiorPublicacao), 'utf8')
     const totalBytes = jsonBytes + FOTO.maximoBytes
+    const UM_MEGABYTE = 1_000_000
 
-    expect(totalBytes).toBeLessThanOrEqual(FOTO.maximoBytes)
+    expect(totalBytes).toBeLessThanOrEqual(UM_MEGABYTE)
   })
 })
