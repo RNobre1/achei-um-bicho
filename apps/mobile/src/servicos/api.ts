@@ -7,10 +7,13 @@ import {
   type CasoAberto,
   type CasoPublicado,
   type ConsultaMural,
+  type EdicaoDoCaso,
   type Mural,
   type NovaPublicacao,
   type NovoAvistamento,
+  type NovoDesfecho,
   type Pista,
+  type SituacaoDoCaso,
 } from '@achei/contratos'
 
 const SEM_CONEXAO = 'Sem conexão com o servidor. Confira a internet e tente de novo.'
@@ -36,6 +39,11 @@ export interface ClienteApi {
   urlDaFoto(caminho: string): string
   pistasDoMeuCaso(casoId: string, codigoEdicao: string): Promise<Pista[]>
   descartarPista(casoId: string, pistaId: string, codigoEdicao: string): Promise<void>
+  situacaoDoCaso(casoId: string, codigoEdicao: string): Promise<SituacaoDoCaso>
+  confirmarCaso(casoId: string, codigoEdicao: string): Promise<void>
+  reabrirCaso(casoId: string, codigoEdicao: string): Promise<void>
+  encerrarCaso(casoId: string, codigoEdicao: string, dados: NovoDesfecho): Promise<void>
+  editarCaso(casoId: string, codigoEdicao: string, dados: EdicaoDoCaso): Promise<void>
 }
 
 /** Blob na web; no celular, o File do expo-file-system, que se comporta como Blob. */
@@ -121,6 +129,37 @@ export function criarClienteApi(urlBase: string, buscar: Buscar = fetch): Client
     avistamentosDoMeuCaso(casoId, codigoEdicao) {
       return pedir<AvistamentoParaAutor[]>(`/casos/${encodeURIComponent(casoId)}/avistamentos`, {
         headers: { [CABECALHO_CODIGO_EDICAO]: codigoEdicao },
+      })
+    },
+    situacaoDoCaso(casoId, codigoEdicao) {
+      return pedir<SituacaoDoCaso>(`/casos/${encodeURIComponent(casoId)}/situacao`, {
+        headers: { [CABECALHO_CODIGO_EDICAO]: codigoEdicao },
+      })
+    },
+    async confirmarCaso(casoId, codigoEdicao) {
+      await pedir(`/casos/${encodeURIComponent(casoId)}/confirmacao`, {
+        method: 'POST',
+        headers: { [CABECALHO_CODIGO_EDICAO]: codigoEdicao },
+      })
+    },
+    async reabrirCaso(casoId, codigoEdicao) {
+      await pedir(`/casos/${encodeURIComponent(casoId)}/reabertura`, {
+        method: 'POST',
+        headers: { [CABECALHO_CODIGO_EDICAO]: codigoEdicao },
+      })
+    },
+    async encerrarCaso(casoId, codigoEdicao, dados) {
+      await pedir(`/casos/${encodeURIComponent(casoId)}/desfecho`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', [CABECALHO_CODIGO_EDICAO]: codigoEdicao },
+        body: JSON.stringify(dados),
+      })
+    },
+    async editarCaso(casoId, codigoEdicao, dados) {
+      await pedir(`/casos/${encodeURIComponent(casoId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', [CABECALHO_CODIGO_EDICAO]: codigoEdicao },
+        body: JSON.stringify(dados),
       })
     },
   }
