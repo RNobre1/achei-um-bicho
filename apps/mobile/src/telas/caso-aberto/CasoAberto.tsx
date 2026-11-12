@@ -23,7 +23,7 @@ import { formatarTempoDesde } from '../../dominio/formatar'
 import { enderecoNoGoogleMaps } from '../../dominio/mapa'
 import { nomeDoAnimal } from '../../dominio/mural'
 import { decidirCacheCaso } from '../../dominio/cache-offline'
-import { api, ErroApi } from '../../servicos/api'
+import { api, ErroApi, statusDoErro } from '../../servicos/api'
 import { meuCaso } from '../../servicos/meus-casos'
 import { obterCasoDoCache, salvarCasoNoCache } from '../../servicos/cache-offline'
 import { cores, fontes } from '../../tema'
@@ -50,7 +50,7 @@ export function CasoAberto() {
       setAvisoOffline(undefined)
       void salvarCasoNoCache(resultado)
     } catch (e) {
-      const status = e instanceof ErroApi ? e.status : 0
+      const status = statusDoErro(e)
       const mensagem = e instanceof ErroApi ? e.message : 'Não deu para abrir o caso.'
       const cache = await obterCasoDoCache(id)
       const decisao = decidirCacheCaso({ status, mensagem }, id, cache)
