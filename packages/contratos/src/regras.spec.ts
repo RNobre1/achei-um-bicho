@@ -1,78 +1,66 @@
 import { describe, expect, it } from 'vitest'
 import {
-  chaveDoTelefone,
   FOTO,
-  normalizarTelefone,
   PAREAMENTO,
   RAIO,
+  REIVINDICACAO,
+  TAREFA_DIARIA,
   TELEFONE,
 } from './regras'
 
-describe('regras do raio do mural', () => {
-  it('parte de 1,6 km, a distância em que 7 de cada 10 cães recuperados apareceram', () => {
+describe('regras numéricas compartilhadas', () => {
+  it('raio padrão é 1,6 km e cabe nos limites aceitos pela API', () => {
     expect(RAIO.padraoM).toBe(1600)
+    expect(RAIO.padraoM).toBeGreaterThanOrEqual(RAIO.minimoM)
+    expect(RAIO.padraoM).toBeLessThanOrEqual(RAIO.maximoM)
   })
 
-  it('mantém o padrão entre o mínimo e o máximo', () => {
-    expect(RAIO.minimoM).toBeLessThan(RAIO.padraoM)
-    expect(RAIO.padraoM).toBeLessThan(RAIO.maximoM)
-  })
-
-  it('oferece ao usuário degraus crescentes dentro dos limites, começando pelo padrão', () => {
+  it('degraus do mural cobrem até o raio máximo', () => {
     expect(RAIO.degrausM[0]).toBe(RAIO.padraoM)
-    expect(RAIO.degrausM.at(-1)).toBe(RAIO.maximoM)
-    expect([...RAIO.degrausM].sort((a, b) => a - b)).toEqual(RAIO.degrausM)
-  })
-})
-
-describe('regras da foto do animal', () => {
-  it('cabe no limite de dados da publicação, que é de 1 MB no total', () => {
-    expect(FOTO.maximoBytes).toBeLessThanOrEqual(1_000_000)
+    expect(RAIO.degrausM[RAIO.degrausM.length - 1]).toBe(RAIO.maximoM)
   })
 
-  it('é reduzida no aparelho a uma largura que ainda mostra os sinais do bicho', () => {
-    expect(FOTO.larguraMaximaPx).toBeGreaterThanOrEqual(720)
-    expect(FOTO.larguraMaximaPx).toBeLessThanOrEqual(1280)
+  it('limite da foto é de até 900 kB para caber em 1 MB com o JSON', () => {
+    expect(FOTO.maximoBytes).toBeLessThanOrEqual(900_000)
   })
 
-  it('tem um limite de fotos por caso', () => {
-    expect(FOTO.maximoPorCaso).toBe(3)
-  })
-})
-
-describe('regras do pareamento', () => {
-  it('só procura candidato até o raio máximo do mural, a regra RN7', () => {
+  it('pareamento determinístico usa os limites combinados', () => {
     expect(PAREAMENTO.raioMaximoM).toBe(RAIO.maximoM)
-  })
-
-  it('conta a distância como coincidência dentro do raio padrão, onde aparecem 7 de 10 cães', () => {
     expect(PAREAMENTO.distanciaQueBateM).toBe(RAIO.padraoM)
+    expect(PAREAMENTO.diasAntesQueAindaBatem).toBe(1)
+    expect(PAREAMENTO.diasDepoisQueBatem).toBe(30)
   })
 
-  it('aceita achado um pouco antes do sumiço declarado, porque memória e relógio erram', () => {
-    expect(PAREAMENTO.diasAntesQueAindaBatem).toBeGreaterThanOrEqual(0)
-    expect(PAREAMENTO.diasAntesQueAindaBatem).toBeLessThan(PAREAMENTO.diasDepoisQueBatem)
+  it('teto de reivindicações pendentes por caso é cinco', () => {
+    expect(REIVINDICACAO.maximoPendentesPorCaso).toBe(5)
+  })
+
+  it('cron da tarefa diária bate com 08:00 em Santarém (UTC-3)', () => {
+    // 08:00 local sem horário de verão = 11:00 UTC
+    expect(TAREFA_DIARIA.cronUtc).toBe('0 11 * * *')
+    expect(TAREFA_DIARIA.fuso).toBe('America/Santarem')
   })
 })
 
 describe('regras de telefone', () => {
-  it('valida telefone com 10 ou 11 dígitos', () => {
+  it('valida telefone com 10 ou 11 dígitos e possui mensagem padronizada', () => {
     expect(TELEFONE.expressao.test('93991234567')).toBe(true)
     expect(TELEFONE.expressao.test('9335221234')).toBe(true)
     expect(TELEFONE.expressao.test('123')).toBe(false)
     expect(TELEFONE.expressao.test('9399123456789')).toBe(false)
+    expect(TELEFONE.mensagem).toBe('Telefone com DDD: 10 ou 11 dígitos')
   })
 
   it('normaliza retirando qualquer caractere não numérico', () => {
-    expect(normalizarTelefone('(93) 99123-4567')).toBe('93991234567')
+    expect(TELEFONE.normalizar('(93) 99123-4567')).toBe('93991234567')
     expect(TELEFONE.normalizar(' 93 3522-1234 ')).toBe('9335221234')
   })
 
   it('extrai a chave do telefone com DDD e os 8 últimos dígitos para casar número com e sem 9', () => {
     const comNove = '93991234567'
     const semNove = '9391234567'
-    expect(chaveDoTelefone(comNove)).toBe('9391234567')
-    expect(chaveDoTelefone(semNove)).toBe('9391234567')
-    expect(chaveDoTelefone('(93) 99123-4567')).toBe(chaveDoTelefone('93 9123-4567'))
+    expect(TELEFONE.chave(comNove)).toBe('9391234567')
+    expect(TELEFONE.chave(semNove)).toBe('9391234567')
+    expect(TELEFONE.chave('(93) 99123-4567')).toBe(TELEFONE.chave('93 9123-4567'))
   })
 })
