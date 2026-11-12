@@ -1,11 +1,11 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { ESTADO_INICIAL, RAIO } from '@achei/contratos'
 import type { Configuracao } from '../configuracao'
 import { CONFIGURACAO } from '../configuracao.module'
 import { areaAproximada } from '../geo/area-aproximada'
 import { GeradorDePareamentos } from '../pareamento/gerador-de-pareamentos'
 import { CasosRepositorio } from './casos.repositorio'
-import { gerarCodigoEdicao, hashCodigoEdicao } from './codigo-edicao'
+import { conferirCodigoEdicao, gerarCodigoEdicao, hashCodigoEdicao } from './codigo-edicao'
 import type { CasoAberto } from './dto/caso-aberto.dto'
 import type { ConsultarMuralDto, Mural } from './dto/consultar-mural.dto'
 import type { CasoPublicado, PublicarCasoDto } from './dto/publicar-caso.dto'
@@ -19,8 +19,23 @@ export class CasosService {
   ) {}
 
   async publicar(dados: PublicarCasoDto): Promise<CasoPublicado> {
+    if (dados.idCliente && dados.codigoEdicao) {
+      const existente = await this.repositorio.buscarPorIdCliente(dados.idCliente)
+      if (existente) {
+        if (conferirCodigoEdicao(dados.codigoEdicao, existente.codigoEdicao)) {
+          return {
+            id: existente.id,
+            tipo: existente.tipo,
+            estado: existente.estado,
+            codigoEdicao: dados.codigoEdicao,
+          }
+        }
+        throw new ConflictException('id de cliente já existe com outro código de edição')
+      }
+    }
+
     const estado = ESTADO_INICIAL[dados.tipo]
-    const codigoEdicao = gerarCodigoEdicao()
+    const codigoEdicao = dados.codigoEdicao ?? gerarCodigoEdicao()
     const id = await this.repositorio.criar({
       dados,
       estado,
