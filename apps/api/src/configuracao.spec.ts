@@ -8,6 +8,7 @@ describe('configuração lida do ambiente', () => {
       origensCors: ['http://localhost:8081'],
       raioPadraoM: 1600,
       raioMaximoPareamentoM: 5000,
+      codigoSegredo: expect.any(String),
     })
   })
 
@@ -17,13 +18,23 @@ describe('configuração lida do ambiente', () => {
       CORS_ORIGINS: 'http://localhost:8081, https://achei.exemplo',
       RAIO_PADRAO_METROS: '2000',
       RAIO_MAXIMO_PAREAMENTO_METROS: '3000',
+      CODIGO_SEGREDO: 'meu-segredo-customizado',
     })
     expect(config).toEqual({
       porta: 4000,
       origensCors: ['http://localhost:8081', 'https://achei.exemplo'],
       raioPadraoM: 2000,
       raioMaximoPareamentoM: 3000,
+      codigoSegredo: 'meu-segredo-customizado',
     })
+  })
+
+  it('exige CODIGO_SEGREDO em produção', () => {
+    expect(() =>
+      lerConfiguracao({
+        NODE_ENV: 'production',
+      }),
+    ).toThrow(/CODIGO_SEGREDO/)
   })
 
   it('recusa raio padrão fora dos limites do produto', () => {
@@ -39,4 +50,3 @@ describe('configuração lida do ambiente', () => {
     expect(() => lerConfiguracao({ RAIO_MAXIMO_PAREAMENTO_METROS: '20000' })).toThrow(/RAIO_MAXIMO_PAREAMENTO_METROS/)
   })
 })
-
