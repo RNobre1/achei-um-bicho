@@ -4,7 +4,7 @@ import { Image, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEv
 import { formatarDistancia } from '../dominio/formatar'
 import { cabecalhosDosLadrilhos, fonteDoLadrilho, montarMapa } from '../dominio/mapa'
 import type { Coordenada } from '../dominio/posicao'
-import { cores, fontes } from '../tema'
+import { comTransparencia, cores, fontes } from '../tema'
 
 const LADRILHOS = process.env.EXPO_PUBLIC_TILES_URL ?? 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 // a versão vem do app.json, a mesma que o APK mostra nas configurações do Android
@@ -25,19 +25,18 @@ export function MapaArea({ centro, raioM, altura = 150, aoTocar }: Props) {
 
   return (
     <Pressable
-      disabled={!aoTocar}
+      accessibilityRole={aoTocar ? 'button' : undefined}
       onPress={aoTocar}
-      style={[estilos.mapa, { height: altura }]}
       onLayout={(e: LayoutChangeEvent) => setLargura(Math.round(e.nativeEvent.layout.width))}
-      accessibilityRole={aoTocar ? 'link' : undefined}
-      accessibilityLabel={`Mapa com a área aproximada, raio de ${formatarDistancia(raioM)}`}
-      accessibilityHint={aoTocar ? 'Abre a área no Google Maps' : undefined}
+      style={[estilos.mapa, { height: altura }]}
     >
       {mapa?.ladrilhos.map((l) => (
         <Image
-          key={l.url}
-          source={fonteDoLadrilho(l.url, CABECALHOS, Platform.OS)}
-          style={[estilos.ladrilho, { left: l.esquerda, top: l.topo }]}
+          key={`${l.x}-${l.y}`}
+          source={fonteDoLadrilho(l.url, CABECALHOS)}
+          style={[estilos.ladrilho, { left: l.deslocamentoX, top: l.deslocamentoY }]}
+          // Na web, Cross-Origin-Resource-Policy / CORS do OpenStreetMap exige anonymous para carregar a imagem
+          {...(Platform.OS === 'web' ? ({ crossOrigin: 'anonymous' } as Record<string, unknown>) : {})}
         />
       ))}
       {mapa ? (
@@ -45,17 +44,17 @@ export function MapaArea({ centro, raioM, altura = 150, aoTocar }: Props) {
           style={[
             estilos.circulo,
             {
-              left: mapa.circulo.x - mapa.circulo.raio,
-              top: mapa.circulo.y - mapa.circulo.raio,
-              width: mapa.circulo.raio * 2,
-              height: mapa.circulo.raio * 2,
-              borderRadius: mapa.circulo.raio,
+              left: Math.round(mapa.circulo.x - mapa.circulo.raioPx),
+              top: Math.round(mapa.circulo.y - mapa.circulo.raioPx),
+              width: Math.round(mapa.circulo.raioPx * 2),
+              height: Math.round(mapa.circulo.raioPx * 2),
+              borderRadius: Math.round(mapa.circulo.raioPx),
             },
           ]}
         />
       ) : null}
       <Text style={[estilos.etiqueta, estilos.etiquetaArea]}>
-        ÁREA APROXIMADA · {formatarDistancia(raioM).toUpperCase()}
+        Área de {formatarDistancia(raioM)}
       </Text>
       <Text style={[estilos.etiqueta, estilos.atribuicao]}>© OpenStreetMap</Text>
       {aoTocar ? <Text style={[estilos.etiqueta, estilos.abrir]}>ABRIR NO MAPA ↗</Text> : null}
@@ -71,7 +70,7 @@ const estilos = StyleSheet.create({
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: cores.perdi,
-    backgroundColor: 'rgba(47,133,135,0.16)',
+    backgroundColor: comTransparencia(cores.perdi, 0.16),
   },
   etiqueta: {
     position: 'absolute',
